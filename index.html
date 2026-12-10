@@ -448,11 +448,25 @@
       var f = orderFix(parseFloat(q[1]), parseFloat(q[2]));
       if (valid(f.lat, f.lng)) return f;
     }
-    // 3) 그냥 숫자 두 개
-    var nums = s.match(/-?\d{1,3}(?:\.\d+)?/g);
+    // 3) 그냥 숫자 두 개 (지도 링크에 섞인 다른 숫자는 범위로 걸러 냄)
+    var clean = s.replace(/%[0-9A-Fa-f]{2}/g, " "); // 링크의 인코딩된 글자에서 숫자가 새지 않게
+    var nums = clean.match(/-?\d+(?:\.\d+)?/g);
+    var plainTwo = /^\s*(-?\d{1,3})\s*[,;\s]\s*(-?\d{1,3})\s*$/.test(clean);
     if (nums && nums.length >= 2){
-      var r = orderFix(parseFloat(nums[0]), parseFloat(nums[1]));
-      if (valid(r.lat, r.lng)) return r;
+      var first = null;
+      for (var i = 0; i < nums.length - 1; i++){
+        var a = parseFloat(nums[i]), b = parseFloat(nums[i+1]);
+        var hasDot = nums[i].indexOf(".") >= 0 || nums[i+1].indexOf(".") >= 0;
+        if (!hasDot && !(plainTwo && nums.length === 2)) continue;
+        var p = orderFix(a, b);
+        if (!valid(p.lat, p.lng)){
+          if (valid(b, a)) p = { lat:b, lng:a, swapped:true };
+          else continue;
+        }
+        if (koreanLat(p.lat) && koreanLng(p.lng)) return p;
+        if (!first) first = p;
+      }
+      if (first) return first;
     }
     return null;
   }
