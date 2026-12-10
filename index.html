@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>티맵 길안내 링크</title>
+<meta name="description" content="좌표로 정확한 도착지를 찍어 카카오톡에 보내는 티맵 길안내 링크 만들기">
+<meta name="theme-color" content="#f2f5f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:title" content="티맵 길안내 링크">
+<meta property="og:description" content="주소 대신 좌표로, 정확한 지점까지 안내하는 티맵 링크">
+<meta property="og:site_name" content="티맵 길안내 링크">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#eef2f8; --bg-grad1:#dfe9fb; --bg-grad2:#f6f8fc;
+    --card:#ffffff; --card-2:#f7f9fc;
+    --text:#0f172a; --text-2:#334155; --muted:#6b7686;
+    --line:#e2e8f0; --line-2:#cfd8e3;
+    --primary:#0b64de; --primary-press:#0952b6; --primary-soft:#e8f1ff;
+    --naver:#03c75a; --kakao:#fee500; --kakao-ink:#3c1e1e; --google:#1a73e8;
+    --ok:#0a9d68; --warn:#c2410c;
+    --shadow:0 1px 2px rgba(15,23,42,.04), 0 12px 32px -8px rgba(15,23,42,.16);
+    --shadow-sm:0 1px 2px rgba(15,23,42,.06);
+    --r:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b0f15; --bg-grad1:#101a2b; --bg-grad2:#0b0f15;
+      --card:#151b23; --card-2:#1b232d;
+      --text:#e8eef6; --text-2:#c2ccd8; --muted:#8b97a6;
+      --line:#27313d; --line-2:#35414f;
+      --primary:#3b82f6; --primary-press:#2f6fd6; --primary-soft:#16253c;
+      --ok:#34d399; --warn:#fb923c;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 16px 40px -12px rgba(0,0,0,.7);
+      --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(120% 80% at 50% -20%, var(--bg-grad1) 0%, transparent 60%),
+      linear-gradient(180deg, var(--bg-grad2) 0%, var(--bg) 100%);
+    background-attachment:fixed;
+    min-height:100dvh;
+    -webkit-text-size-adjust:100%;
+    line-height:1.5;
+    word-break:keep-all;
+  }
+  .wrap{
+    max-width:480px; margin:0 auto;
+    padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  .brand{display:flex; align-items:center; gap:9px; padding:6px 4px 16px}
+  .brand .mark{
+    width:30px; height:30px; border-radius:10px; flex:none;
+    background:linear-gradient(135deg,#0b64de,#3b9dff);
+    display:grid; place-items:center; color:#fff;
+    box-shadow:0 4px 12px -2px rgba(11,100,222,.5);
+  }
+  .brand .mark svg{width:18px; height:18px; display:block}
+  .brand b{font-size:15px; font-weight:700; letter-spacing:-.2px}
+  .brand span{font-size:12px; color:var(--muted); margin-left:auto}
+
+  .card{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:var(--r); box-shadow:var(--shadow);
+    padding:18px; margin-bottom:14px;
+  }
+  .label{
+    display:flex; align-items:center; gap:6px;
+    font-size:12.5px; font-weight:700; letter-spacing:-.1px;
+    color:var(--text-2); margin:0 0 8px;
+  }
+  .label .num{
+    width:17px; height:17px; border-radius:50%; flex:none;
+    background:var(--primary-soft); color:var(--primary);
+    font-size:10.5px; font-weight:800; display:grid; place-items:center;
+  }
+  .label .side{margin-left:auto; font-weight:600; color:var(--primary); font-size:12px; background:none; border:0; padding:4px 0; cursor:pointer; font-family:inherit}
+  .label .side:active{opacity:.6}
+
+  input[type=text]{
+    width:100%; font-family:inherit; font-size:16px; color:var(--text);
+    background:var(--card-2); border:1.5px solid var(--line);
+    border-radius:13px; padding:13px 14px; outline:none;
+    transition:border-color .15s, background .15s;
+    -webkit-appearance:none; appearance:none;
+  }
+  input[type=text]::placeholder{color:var(--muted); opacity:.75}
+  input[type=text]:focus{border-color:var(--primary); background:var(--card)}
+  .hint{font-size:12px; color:var(--muted); margin:8px 2px 0; line-height:1.45}
+  .parse{
+    display:none; align-items:flex-start; gap:6px;
+    font-size:12.5px; font-weight:600; margin:9px 2px 0; line-height:1.4;
+  }
+  .parse.show{display:flex}
+  .parse.ok{color:var(--ok)} .parse.bad{color:var(--warn)}
+  .parse .ico{flex:none; font-size:12.5px}
+
+  details.more{margin-top:12px}
+  details.more > summary{
+    list-style:none; cursor:pointer; font-size:12.5px; font-weight:600;
+    color:var(--muted); padding:4px 0; display:flex; align-items:center; gap:5px;
+  }
+  details.more > summary::-webkit-details-marker{display:none}
+  details.more > summary::before{content:"＋"; font-weight:700}
+  details.more[open] > summary::before{content:"－"}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
+  .grid2 .fld span{display:block; font-size:11.5px; color:var(--muted); margin:0 2px 5px; font-weight:600}
+
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; border:0; border-radius:14px; cursor:pointer;
+    font-family:inherit; font-size:15.5px; font-weight:700; letter-spacing:-.2px;
+    padding:15px 16px; text-decoration:none; color:var(--text);
+    background:var(--card-2); border:1px solid var(--line);
+    transition:transform .08s, filter .15s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn.primary{
+    background:linear-gradient(180deg,#1573ec,#0b64de); color:#fff;
+    border:0; box-shadow:0 6px 18px -6px rgba(11,100,222,.7);
+  }
+  .btn.primary:active{filter:brightness(.95)}
+  .btn.tiny{padding:12px 10px; font-size:13.5px; border-radius:12px; gap:6px}
+  .btn .ico{width:18px; height:18px; flex:none; display:block}
+  .btn[disabled]{opacity:.5; pointer-events:none}
+
+  /* 결과 */
+  .result{display:none; margin-top:14px; padding-top:16px; border-top:1px dashed var(--line-2)}
+  .result.show{display:block; animation:pop .2s ease-out}
+  @keyframes pop{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  .linkbox{
+    background:var(--card-2); border:1.5px solid var(--line-2);
+    border-radius:13px; padding:13px 14px;
+    font-size:13.5px; line-height:1.45; color:var(--text-2);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    overflow-wrap:anywhere; word-break:break-all;
+    -webkit-user-select:all; user-select:all; max-height:112px; overflow:auto;
+  }
+  .result .btn.primary{margin-top:10px}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
+
+  /* 연결 모드 */
+  #routeView .dest{padding:6px 2px 0}
+  #routeView .kicker{
+    font-size:12px; font-weight:700; color:var(--primary);
+    letter-spacing:.6px; text-transform:uppercase; margin-bottom:6px;
+  }
+  #routeView h1{
+    font-size:clamp(22px,7vw,27px); line-height:1.28; font-weight:800;
+    letter-spacing:-.7px; margin:0 0 8px; overflow-wrap:anywhere;
+  }
+  #routeView .coords{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12.5px; color:var(--muted);
+    background:var(--card-2); border:1px solid var(--line);
+    padding:6px 10px; border-radius:999px;
+  }
+  .go{
+    padding:0; margin-top:18px; background:none; border:0; width:100%;
+    text-decoration:none; display:block;
+  }
+  .go .inner{
+    display:flex; align-items:center; gap:12px;
+    background:linear-gradient(135deg,#1573ec 0%,#0b56c4 100%);
+    color:#fff; border-radius:16px; padding:18px 18px;
+    box-shadow:0 12px 28px -10px rgba(11,100,222,.85);
+    transition:transform .08s;
+  }
+  .go:active .inner{transform:scale(.985)}
+  .go .arrow{
+    width:44px; height:44px; flex:none; border-radius:14px;
+    background:rgba(255,255,255,.18); display:grid; place-items:center;
+  }
+  .go .arrow svg{width:24px; height:24px; display:block}
+  .go .txt{flex:1; min-width:0}
+  .go .txt b{display:block; font-size:17.5px; font-weight:800; letter-spacing:-.4px}
+  .go .txt small{display:block; font-size:12px; opacity:.85; font-weight:600; margin-top:2px}
+  .go .chev{opacity:.7; flex:none}
+  .after{margin:12px 2px 0; font-size:12.5px; color:var(--muted); text-align:center; line-height:1.5; min-height:19px}
+  .after.show{color:var(--warn); font-weight:600}
+
+  .alt{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .alt .btn{justify-content:flex-start; padding:13px 14px; font-size:14px; font-weight:700}
+  .dot{
+    width:22px; height:22px; border-radius:7px; flex:none;
+    display:grid; place-items:center; font-size:12px; font-weight:900;
+  }
+  .dot.naver{background:var(--naver); color:#fff}
+  .dot.kakao{background:var(--kakao); color:var(--kakao-ink)}
+  .dot.google{background:var(--google); color:#fff}
+
+  .install{margin-top:14px}
+  .install .box{
+    display:none; margin-top:10px; padding:13px; border-radius:13px;
+    background:var(--card-2); border:1px solid var(--line);
+  }
+  .install .box.show{display:block}
+  .install .box a{
+    display:flex; align-items:center; gap:9px; padding:10px 0;
+    color:var(--text); font-size:14px; font-weight:600; text-decoration:none;
+    border-bottom:1px solid var(--line);
+  }
+  .install .box a:last-child{border-bottom:0; padding-bottom:2px}
+  .install .box a .arr{margin-left:auto; color:var(--muted); font-size:13px}
+
+  .foot{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin-top:20px; padding:0 4px;
+  }
+  .foot a{font-size:13px; font-weight:600; color:var(--muted); text-decoration:none}
+  .foot a.new{color:var(--primary)}
+  .foot .sig{font-size:11px; color:var(--muted); opacity:.7}
+
+  .tips{padding:0}
+  .tips > summary{
+    list-style:none; cursor:pointer; padding:16px 18px;
+    display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:var(--text-2);
+  }
+  .tips > summary::-webkit-details-marker{display:none}
+  .tips > summary .caret{margin-left:auto; color:var(--muted); transition:transform .2s}
+  .tips[open] > summary .caret{transform:rotate(180deg)}
+  .tips .body{padding:0 18px 18px; font-size:12.8px; color:var(--muted); line-height:1.65}
+  .tips ol{margin:0; padding-left:17px}
+  .tips li{margin-bottom:9px}
+  .tips li:last-child{margin-bottom:0}
+  .tips b{color:var(--text-2); font-weight:700}
+  .tips code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:var(--card-2); border:1px solid var(--line);
+    border-radius:5px; padding:1px 5px; font-size:11.5px; color:var(--text-2);
+  }
+  .toast{
+    position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom));
+    transform:translate(-50%,14px); opacity:0; pointer-events:none;
+    background:#0f172a; color:#fff; font-size:13.5px; font-weight:700;
+    padding:11px 18px; border-radius:999px; z-index:99;
+    transition:opacity .18s, transform .18s; box-shadow:0 8px 24px rgba(0,0,0,.28);
+    white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  @media (prefers-color-scheme: dark){ .toast{background:#e8eef6; color:#0b0f15} }
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <b>티맵 길안내 링크</b>
+    <span>좌표로 정확하게</span>
+  </div>
+
+  <!-- ================= 모드 A : 링크 만들기 ================= -->
+  <main id="genView" hidden>
+    <section class="card">
+      <p class="label"><i class="num">1</i>도착지 이름</p>
+      <input type="text" id="name" placeholder="예) 아차산 촬영지 주차장" autocomplete="off" enterkeyhint="next">
+      <p class="hint">받는 사람 화면에 이 이름이 그대로 보여요. 비워 두면 “지정 위치”로 나가요.</p>
+
+      <p class="label" style="margin-top:20px">
+        <i class="num">2</i>위도 · 경도
+        <button type="button" class="side" id="geoBtn">📍 내 위치</button>
+      </p>
+      <input type="text" id="coord" placeholder="37.566535, 126.977969" autocomplete="off" inputmode="decimal" enterkeyhint="done">
+      <div class="parse" id="parseMsg"><span class="ico"></span><span class="msg"></span></div>
+      <p class="hint">지도에서 복사한 숫자를 그대로 붙여넣으세요. 지도 링크를 통째로 붙여넣어도 숫자만 찾아냅니다.</p>
+
+      <details class="more">
+        <summary>위도·경도 따로 입력</summary>
+        <div class="grid2">
+          <label class="fld"><span>위도 (lat)</span><input type="text" id="lat" placeholder="37.566535" inputmode="decimal" autocomplete="off"></label>
+          <label class="fld"><span>경도 (lng)</span><input type="text" id="lng" placeholder="126.977969" inputmode="decimal" autocomplete="off"></label>
+        </div>
+      </details>
+
+      <button type="button" class="btn primary" id="makeBtn" style="margin-top:18px">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        링크 만들기
+      </button>
+
+      <div class="result" id="result">
+        <p class="label" style="margin-bottom:8px"><i class="num">3</i>카톡에 붙여넣을 링크</p>
+        <div class="linkbox" id="linkText" aria-live="polite"></div>
+        <button type="button" class="btn primary" id="copyBtn">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M6.5 15H5.5A1.5 1.5 0 0 1 4 13.5v-8A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5v1"/></svg>
+          <span id="copyLabel">링크 복사</span>
+        </button>
+        <div class="row2">
+          <button type="button" class="btn tiny" id="shareBtn">카톡으로 보내기</button>
+          <a class="btn tiny" id="testBtn" href="#" target="_blank" rel="noopener">열어서 테스트</a>
+        </div>
+        <p class="hint">보내는 사람은 이 링크만 눌러도 티맵이 바로 열려요. 상대가 아이폰이어도 동작합니다.</p>
+      </div>
+    </section>
+
+    <details class="card tips">
+      <summary>
+        <span>좌표는 어디서 복사하나요?</span>
+        <svg class="caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="body">
+        <ol>
+          <li><b>구글 지도</b> — 지도에서 원하는 지점을 길게 누르면(PC는 오른쪽 클릭) 빨간 핀이 찍히고 좌표가 뜹니다. 좌표를 한 번 더 누르면 복사돼요. 예: <code>37.566535, 126.977969</code></li>
+          <li><b>네이버 지도 · 카카오맵</b> — 지도를 길게 눌러 핀을 찍고, 주소창의 주소를 통째로 복사해 붙여넣어도 숫자만 골라 담습니다.</li>
+          <li><b>현장에서</b> — 촬영지에 서서 <b>📍 내 위치</b> 버튼을 누르면 지금 서 있는 자리 좌표가 그대로 들어가요.</li>
+          <li><b>순서가 바뀌어 들어와도</b> — 경도·위도 순서로 붙여넣어도 값의 범위를 보고 알아서 바로잡아 담습니다.</li>
+        </ol>
+      </div>
+    </details>
+  </main>
+
+  <!-- ================= 모드 B : 길안내 ================= -->
+  <main id="routeView" hidden>
+    <section class="card">
+      <div class="dest">
+        <p class="kicker">도착지</p>
+        <h1 id="destName">지정 위치</h1>
+        <span class="coords">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+          <span id="destCoords">0, 0</span>
+        </span>
+      </div>
+
+      <a class="go" id="tmapBtn" href="#" role="button" aria-label="티맵으로 길안내 시작">
+        <span class="inner">
+          <span class="arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6 21 21l-9-4.6L3 21 12 2.6Z"/></svg>
+          </span>
+          <span class="txt">
+            <b>티맵으로 길안내 시작</b>
+            <small>현재 위치에서 바로 경로 안내</small>
+          </span>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </span>
+      </a>
+      <p class="after" id="afterMsg">티맵이 설치돼 있으면 자동으로 열려요.</p>
+
+      <p class="label" style="margin-top:20px">다른 지도로 열기</p>
+      <div class="alt">
+        <a class="btn" id="naverBtn" href="#" target="_blank" rel="noopener"><span class="dot naver">N</span>네이버 지도</a>
+        <a class="btn" id="kakaoBtn" href="#" target="_blank" rel="noopener"><span class="dot kakao">✦</span>카카오맵</a>
+        <a class="btn" id="googleBtn" href="#" target="_blank" rel="noopener"><span class="dot google">G</span>구글 지도</a>
+        <button type="button" class="btn" id="copyCoordBtn">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:19px;height:19px"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M6.5 15H5.5A1.5 1.5 0 0 1 4 13.5v-8A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5v1"/></svg>
+          좌표 복사
+        </button>
+      </div>
+
+      <div class="install">
+        <details class="more" style="margin-top:14px">
+          <summary>티맵 앱이 없나요?</summary>
+          <div class="box show" style="display:block">
+            <a href="https://play.google.com/store/apps/details?id=com.skt.tmap.ku" target="_blank" rel="noopener">안드로이드 · 플레이스토어에서 티맵 설치<span class="arr">↗</span></a>
+            <a href="https://apps.apple.com/kr/app/id431589174" target="_blank" rel="noopener">아이폰 · 앱스토어에서 티맵 설치<span class="arr">↗</span></a>
+            <p class="hint" style="margin:10px 2px 0">설치 없이 오려면 위의 <b>네이버 지도 · 카카오맵</b> 버튼을 쓰면 같은 좌표로 열립니다.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <div class="foot">
+      <a class="new" href="#" id="newBtn">＋ 새 링크 만들기</a>
+      <span class="sig">tmap-link</span>
+    </div>
+  </main>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var CANONICAL = "https://ojw62647-sudo.github.io/tmap-link/";
+  var TMAP_ANDROID_STORE = "https://play.google.com/store/apps/details?id=com.skt.tmap.ku";
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+
+  var $ = function(id){ return document.getElementById(id); };
+  var genView = $("genView"), routeView = $("routeView");
+
+  /* ---------- 토스트 ---------- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1900);
+  }
+
+  /* ---------- 숫자 뽑기 ---------- */
+  function dec(n){ return parseFloat(n.toFixed(6)); }
+  function valid(lat, lng){
+    return isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  }
+  // 한국 범위로 위도/경도 순서를 스스로 판단
+  function koreanLat(n){ return n > 33 && n < 39.5; }
+  function koreanLng(n){ return n > 124 && n < 132.5; }
+
+  function orderFix(a, b){
+    if (koreanLat(a) && koreanLng(b)) return { lat:a, lng:b, swapped:false };
+    if (koreanLng(a) && koreanLat(b)) return { lat:b, lng:a, swapped:true };
+    return { lat:a, lng:b, swapped:false };
+  }
+
+  function parseInput(raw){
+    var s = String(raw || "").trim();
+    if (!s) return null;
+
+    // 1) 구글 지도 링크 : .../@37.5665,126.9779,17z
+    var m = s.match(/@(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/);
+    if (m){
+      var g = orderFix(parseFloat(m[1]), parseFloat(m[2]));
+      if (valid(g.lat, g.lng)) return g;
+    }
+    // 2) 쿼리 : ?q=37.5,126.9 / ?c=126.9,37.5 / dlat=..&dlng=..
+    var qd = s.match(/[?&](?:dlat|lat)=(-?\d{1,3}(?:\.\d+)?)&[^#]*?(?:dlng|lng)=(-?\d{1,3}(?:\.\d+)?)/);
+    if (qd){
+      var q1 = parseFloat(qd[1]), q2 = parseFloat(qd[2]);
+      if (valid(q1, q2)) return { lat:q1, lng:q2, swapped:false };
+    }
+    var q = s.match(/[?&](?:q|query|c|center|dloc|location)=(-?\d{1,3}(?:\.\d+)?)[,~]+(-?\d{1,3}(?:\.\d+)?)/i);
+    if (q){
+      var f = orderFix(parseFloat(q[1]), parseFloat(q[2]));
+      if (valid(f.lat, f.lng)) return f;
+    }
+    // 3) 그냥 숫자 두 개
+    var nums = s.match(/-?\d{1,3}(?:\.\d+)?/g);
+    if (nums && nums.length >= 2){
+      var r = orderFix(parseFloat(nums[0]), parseFloat(nums[1]));
+      if (valid(r.lat, r.lng)) return r;
+    }
+    return null;
+  }
+
+  /* ---------- 복사 ---------- */
+  function fallbackCopy(text){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly","");
+      ta.style.position = "fixed";
+      ta.style.top = "0"; ta.style.left = "0";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){ return false; }
+  }
+  function copyText(text){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(function(){ return true; })
+        .catch(function(){ return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function selectEl(el){
+    try{
+      var r = document.createRange();
+      r.selectNodeContents(el);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    }catch(e){}
+  }
+
+  /* ---------- 모드 A ---------- */
+  var nameEl = $("name"), coordEl = $("coord"), latEl = $("lat"), lngEl = $("lng");
+  var parseMsg = $("parseMsg"), parsed = null, shareLink = "";
+
+  function setParse(state, msg){
+    parseMsg.className = "parse" + (state ? " show " + state : "");
+    parseMsg.querySelector(".ico").textContent = state === "ok" ? "✓" : (state === "bad" ? "!" : "");
+    parseMsg.querySelector(".msg").textContent = msg || "";
+  }
+
+  function syncFromCoord(){
+    var r = parseInput(coordEl.value);
+    parsed = r;
+    if (r){
+      latEl.value = dec(r.lat).toFixed(6);
+      lngEl.value = dec(r.lng).toFixed(6);
+      setParse("ok", (r.swapped ? "경도·위도 순서를 바꿔 담았어요 · " : "") +
+        "위도 " + dec(r.lat).toFixed(6) + " · 경도 " + dec(r.lng).toFixed(6));
+    } else if (coordEl.value.trim()){
+      setParse("bad", "좌표를 못 찾았어요. 숫자 두 개를 넣어 주세요.");
+    } else {
+      setParse("", "");
+    }
+  }
+
+  function readSeparate(){
+    var a = parseFloat(latEl.value), b = parseFloat(lngEl.value);
+    if (valid(a, b)) return { lat:a, lng:b, swapped:false };
+    return null;
+  }
+
+  coordEl.addEventListener("input", syncFromCoord);
+  coordEl.addEventListener("paste", function(){ setTimeout(syncFromCoord, 0); });
+  [latEl, lngEl].forEach(function(el){
+    el.addEventListener("input", function(){
+      var sep = readSeparate();
+      if (sep){
+        parsed = sep;
+        coordEl.value = dec(sep.lat).toFixed(6) + ", " + dec(sep.lng).toFixed(6);
+        setParse("ok", "위도 " + dec(sep.lat).toFixed(6) + " · 경도 " + dec(sep.lng).toFixed(6));
+      }
+    });
+  });
+
+  $("geoBtn").addEventListener("click", function(){
+    if (!navigator.geolocation){ toast("이 브라우저는 위치를 못 읽어요"); return; }
+    toast("현재 위치를 찾는 중…");
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat = dec(pos.coords.latitude), lng = dec(pos.coords.longitude);
+      latEl.value = lat.toFixed(6); lngEl.value = lng.toFixed(6);
+      coordEl.value = lat.toFixed(6) + ", " + lng.toFixed(6);
+      parsed = { lat:lat, lng:lng, swapped:false };
+      setParse("ok", "현재 위치를 담았어요 · 정확도 " + Math.round(pos.coords.accuracy) + "m");
+    }, function(){
+      toast("위치 권한을 허용해 주세요");
+    }, { enableHighAccuracy:true, timeout:8000, maximumAge:0 });
+  });
+
+  function baseUrl(){
+    var here = location.href.split("#")[0].split("?")[0];
+    if (!here || here.indexOf("http") !== 0) here = CANONICAL;
+    if (!/\/$/.test(here) && !/\.html$/.test(here)) here += "/";
+    return here.replace(/index\.html$/, "");
+  }
+
+  $("makeBtn").addEventListener("click", function(){
+    var c = readSeparate() || parseInput(coordEl.value);
+    if (!c){ setParse("bad", "좌표를 먼저 넣어 주세요. 예) 37.566535, 126.977969"); coordEl.focus(); return; }
+    var u = new URL(baseUrl());
+    u.searchParams.set("name", nameEl.value.trim() || "지정 위치");
+    u.searchParams.set("lat", dec(c.lat).toFixed(6));
+    u.searchParams.set("lng", dec(c.lng).toFixed(6));
+    shareLink = u.toString();
+    $("linkText").textContent = shareLink;
+    $("testBtn").href = shareLink;
+    $("result").classList.add("show");
+    $("copyLabel").textContent = "링크 복사";
+    $("result").scrollIntoView({ behavior:"smooth", block:"nearest" });
+  });
+
+  $("copyBtn").addEventListener("click", function(){
+    if (!shareLink) return;
+    copyText(shareLink).then(function(ok){
+      if (ok){
+        $("copyLabel").textContent = "복사됨 ✓";
+        toast("링크를 복사했어요. 카톡에 붙여넣으세요!");
+        setTimeout(function(){ $("copyLabel").textContent = "링크 복사"; }, 2200);
+      } else {
+        selectEl($("linkText"));
+        toast("길게 눌러 복사해 주세요");
+      }
+    });
+  });
+
+  $("shareBtn").addEventListener("click", function(){
+    if (!shareLink){ toast("먼저 링크를 만들어 주세요"); return; }
+    var nm = nameEl.value.trim() || "지정 위치";
+    if (navigator.share){
+      navigator.share({ title: nm + " · 티맵 길안내", text: nm + " 길안내 링크", url: shareLink })
+        .catch(function(){});
+    } else {
+      copyText(shareLink).then(function(){ toast("이 브라우저는 공유가 안 돼요. 링크를 복사했어요!"); });
+    }
+  });
+
+  /* ---------- 모드 B ---------- */
+  function buildTmapUrl(name, lat, lng){
+    var n = encodeURIComponent(name);
+    if (isIOS){
+      return "tmap://route?rGoName=" + n + "&rGoX=" + lng + "&rGoY=" + lat;
+    }
+    return "tmap://route?goalname=" + n + "&goalx=" + lng + "&goaly=" + lat;
+  }
+
+  function openTmap(url){
+    try{ location.href = url; }catch(e){}
+  }
+
+  function showRoute(name, lat, lng){
+    var latS = dec(lat).toFixed(6).replace(/0+$/,"").replace(/\.$/,"");
+    var lngS = dec(lng).toFixed(6).replace(/0+$/,"").replace(/\.$/,"");
+    if (!latS) latS = "0"; if (!lngS) lngS = "0";
+    name = (name || "").trim() || "지정 위치";
+
+    $("destName").textContent = name;
+    $("destCoords").textContent = latS + ", " + lngS;
+
+    var tmap = buildTmapUrl(name, latS, lngS);
+    var btn = $("tmapBtn");
+    btn.href = tmap;
+    btn.addEventListener("click", function(e){
+      // href 기본 동작이 막히는 인앱 브라우저 대비
+      e.preventDefault();
+      openTmap(tmap);
+    });
+
+    var q = encodeURIComponent(name);
+    $("naverBtn").href = "https://map.naver.com/p/search/" + lngS + "," + latS;
+    $("kakaoBtn").href = "https://map.kakao.com/link/to/" + q + "," + latS + "," + lngS;
+    $("googleBtn").href = "https://maps.google.com/?q=" + latS + "," + lngS;
+
+    $("copyCoordBtn").addEventListener("click", function(){
+      copyText(latS + ", " + lngS).then(function(ok){
+        toast(ok ? "좌표를 복사했어요" : "복사가 안 돼요. 길게 눌러 주세요");
+      });
+    });
+
+    $("newBtn").addEventListener("click", function(e){
+      e.preventDefault();
+      goGenerator(null, null, "");
+    });
+
+    genView.hidden = true;
+    routeView.hidden = false;
+    document.title = name + " · 티맵 길안내";
+
+    // 자동 실행 시도 (막히면 큰 버튼을 누르면 됨)
+    var after = $("afterMsg");
+    setTimeout(function(){
+      try{
+        var ifr = document.createElement("iframe");
+        ifr.style.display = "none";
+        ifr.setAttribute("aria-hidden", "true");
+        ifr.src = tmap;
+        document.body.appendChild(ifr);
+        setTimeout(function(){ try{ ifr.parentNode && ifr.parentNode.removeChild(ifr); }catch(e){} }, 2500);
+      }catch(e){}
+    }, 500);
+
+    setTimeout(function(){
+      if (document.visibilityState === "visible"){
+        after.textContent = "티맵이 안 열렸다면 위 버튼을 한 번 더 눌러 주세요.";
+        after.classList.add("show");
+      } else {
+        after.textContent = "티맵에서 경로를 확인하세요.";
+      }
+    }, 2600);
+  }
+
+  /* ---------- 진입점 ---------- */
+  function goGenerator(name, lat, lng){
+    routeView.hidden = true;
+    genView.hidden = false;
+    if (name) nameEl.value = name;
+    if (lat != null && lng != null){
+      coordEl.value = lat + ", " + lng;
+      syncFromCoord();
+    }
+    try{ history.replaceState(null, "", location.pathname); }catch(e){}
+    document.title = "티맵 길안내 링크";
+  }
+
+  function start(){
+    var p = new URLSearchParams(location.search);
+    var name = p.get("name") || p.get("destination") || "";
+    var lat = parseFloat(p.get("lat"));
+    var lng = parseFloat(p.get("lng"));
+    var hasBoth = p.has("lat") && p.has("lng") && valid(lat, lng);
+    // 순서가 뒤집혀 들어온 경우(경도, 위도)도 받아 준다
+    if (p.has("lat") && p.has("lng") && valid(lat, lng) && !koreanLat(lat) && koreanLat(lng)){
+      var t = lat; lat = lng; lng = t;
+      hasBoth = true;
+    }
+
+    if (hasBoth){
+      showRoute(name, lat, lng);
+    } else {
+      genView.hidden = false;
+      if (name) nameEl.value = name;
+    }
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
