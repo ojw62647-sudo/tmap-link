@@ -581,7 +581,7 @@
     u.searchParams.set("name", nameEl.value.trim() || "지정 위치");
     u.searchParams.set("lat", dec(c.lat).toFixed(6));
     u.searchParams.set("lng", dec(c.lng).toFixed(6));
-    shareLink = u.toString();
+    shareLink = u.toString().replace(/\+/g, "%20"); // 공백은 + 대신 %20 으로 (카톡 미리보기·복사 호환)
     $("linkText").textContent = shareLink;
     $("testBtn").href = shareLink;
     $("result").classList.add("show");
