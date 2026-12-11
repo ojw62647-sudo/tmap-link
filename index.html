@@ -695,7 +695,7 @@
     mapReady = true;
     mapMsgEl.hidden = true;
     layerBtn.disabled = false;
-    if (parsed) setPin(parsed.lat, parsed.lng, { inputs:true, stay:true, save:false, label:"입력한 위치" });
+    if (parsed) setPin(parsed.lat, parsed.lng, { inputs:true, save:false, label:"입력한 위치" });
     map.invalidateSize();
   }
 
@@ -754,7 +754,7 @@
     }
     updatePinBar();
     if (o.save !== false) saveCenter(pinLat, pinLng);
-    if ($("result").classList.contains("show")) updateLink(false);
+    if (shareLink) updateLink(false);
   }
 
   function removePin(){
@@ -771,7 +771,7 @@
       latEl.value = dec(r.lat).toFixed(6);
       lngEl.value = dec(r.lng).toFixed(6);
       setPin(r.lat, r.lng, {
-        inputs:true, stay:true, save:false,
+        inputs:true, save:false,
         label:(r.swapped ? "경도·위도 순서를 바꿔 담았어요" : "입력한 위치")
       });
     } else if (coordEl.value.trim()){
@@ -797,7 +797,7 @@
       if (sep){
         parsed = sep;
         coordEl.value = dec(sep.lat).toFixed(6) + ", " + dec(sep.lng).toFixed(6);
-        setPin(sep.lat, sep.lng, { inputs:true, stay:true, save:false, label:"입력한 위치" });
+        setPin(sep.lat, sep.lng, { inputs:true, save:false, label:"입력한 위치" });
       }
     });
   });
@@ -962,7 +962,7 @@
   // 링크를 만든 뒤 이름·좌표를 고치면 결과도 따라 갱신
   [nameEl, coordEl, latEl, lngEl].forEach(function(el){
     el.addEventListener("input", function(){
-      if ($("result").classList.contains("show")) updateLink(false);
+      if (shareLink) updateLink(false);
     });
   });
 
