@@ -674,7 +674,8 @@
     map = L.map(mapBox, {
       center:[sc.lat, sc.lng], zoom:sc.zoom,
       zoomControl:true, attributionControl:true,
-      zoomSnap:0.5, minZoom:6, maxZoom:19
+      zoomSnap:0.5, minZoom:6, maxZoom:19,
+      scrollWheelZoom:false   // 페이지 스크롤을 지도가 잡아먹지 않게
     });
     baseOSM = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom:19,
