@@ -344,6 +344,16 @@
   function koreanLat(n){ return n > 33 && n < 39.5; }
   function koreanLng(n){ return n > 124 && n < 132.5; }
 
+  // lat·lng 이름이 뒤바꿔 들어와도(경도가 lat 칸에) 범위를 보고 바로잡는다
+  function resolveLatLng(la, ln){
+    if (valid(la, ln)){
+      if (!koreanLat(la) && koreanLng(la) && koreanLat(ln)) return { lat:ln, lng:la };
+      return { lat:la, lng:ln };
+    }
+    if (valid(ln, la)) return { lat:ln, lng:la };
+    return null;
+  }
+
   /* ---------- 복사 ---------- */
   function fallbackCopy(text){
     try{
@@ -476,14 +486,9 @@
 
     // 2) 호환 형식 : ?name=…&lat=…&lng=…
     var name = p.get("name") || p.get("destination") || "";
-    var lat = parseFloat(p.get("lat"));
-    var lng = parseFloat(p.get("lng"));
-    if (p.has("lat") && p.has("lng") && valid(lat, lng)){
-      if (!koreanLat(lat) && koreanLng(lat) && koreanLat(lng)){
-        var t = lat; lat = lng; lng = t;
-      }
-      showRoute(name, lat, lng);
-      return;
+    if (p.has("lat") && p.has("lng")){
+      var c2 = resolveLatLng(parseFloat(p.get("lat")), parseFloat(p.get("lng")));
+      if (c2){ showRoute(name, c2.lat, c2.lng); return; }
     }
 
     // 3) 링크 없이 들어옴 → 안내만
