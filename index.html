@@ -868,23 +868,19 @@
   function renderResults(list, query){
     qRes.innerHTML = "";
     list.forEach(function(it){
-      var lat = parseFloat(it.lat), lng = parseFloat(it.lon);
-      if (!valid(lat, lng)) return;
-      var nm = it.name || (it.display_name || "").split(",")[0] || "이름 없는 장소";
-      var rest = it.display_name || "";
-      if (rest.indexOf(nm) === 0) rest = rest.slice(nm.length);
-      rest = rest.replace(/^[,\s]+/, "");
+      if (!valid(it.lat, it.lng)) return;
+      var nm = it.name || "이름 없는 장소";
       var b = document.createElement("button");
       b.type = "button";
       var nb = document.createElement("b"); nb.textContent = nm;
-      var sb = document.createElement("small"); sb.textContent = rest || query;
+      var sb = document.createElement("small"); sb.textContent = it.detail || query;
       b.appendChild(nb);
       b.appendChild(sb);
       b.addEventListener("click", function(){
         qEl.value = nm;
         hideResults();
-        if (mapReady) map.setView([lat, lng], 17, { animate:true });
-        setPin(lat, lng, { stay:true, label:"검색한 위치" });
+        if (mapReady) map.setView([it.lat, it.lng], 17, { animate:true });
+        setPin(it.lat, it.lng, { stay:true, label:"검색한 위치" });
         if (!nameEl.value.trim()) nameEl.value = nm.slice(0, 40);
         try{ mapBox.scrollIntoView({ behavior:"smooth", block:"center" }); }catch(e){}
         toast("「" + nm + "」로 이동했어요");
@@ -898,6 +894,36 @@
     qRes.hidden = false;
   }
 
+  /* 두 곳(Nominatim·Photon)에서 같이 찾고 겹치는 건 하나만 */
+  function normNominatim(it){
+    var lat = parseFloat(it.lat), lng = parseFloat(it.lon);
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    var nm = it.name || (it.display_name || "").split(",")[0] || "";
+    var rest = it.display_name || "";
+    if (nm && rest.indexOf(nm) === 0) rest = rest.slice(nm.length);
+    rest = rest.replace(/^[,\s]+/, "");
+    return { name:nm, detail:rest, lat:lat, lng:lng };
+  }
+  function normPhoton(f){
+    var g = f && f.geometry && f.geometry.coordinates;
+    if (!g) return null;
+    var lng = parseFloat(g[0]), lat = parseFloat(g[1]);
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    var p = f.properties || {};
+    var nm = p.name || p.street || p.city || "";
+    var parts = [];
+    [p.district, p.city, p.street, p.housenumber].forEach(function(v){
+      if (v && v !== nm && parts.indexOf(v) < 0) parts.push(v);
+    });
+    return { name:nm, detail:parts.join(" "), lat:lat, lng:lng };
+  }
+  function tooClose(list, c){
+    for (var i = 0; i < list.length; i++){
+      if (Math.abs(list[i].lat - c.lat) + Math.abs(list[i].lng - c.lng) < 0.0009) return true;
+    }
+    return false;
+  }
+
   function doSearch(){
     var q = (qEl.value || "").trim();
     if (!q){ qEl.focus(); return; }
@@ -908,18 +934,39 @@
     var wait = Math.max(0, 1000 - (Date.now() - lastSearchAt));
     setTimeout(function(){
       lastSearchAt = Date.now();
-      var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=kr&accept-language=ko&q=" +
+      var biasLat = mapReady ? map.getCenter().lat : DEFAULT_CENTER[0];
+      var biasLng = mapReady ? map.getCenter().lng : DEFAULT_CENTER[1];
+      var nomURL = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=kr&accept-language=ko&q=" +
         encodeURIComponent(q);
-      fetch(url, { headers:{ "Accept":"application/json" } })
-        .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-        .then(function(list){
-          searchBusy = false; qBtn.disabled = false;
-          renderResults(Array.isArray(list) ? list : [], q);
-        })
-        .catch(function(){
-          searchBusy = false; qBtn.disabled = false;
-          showQMsg("검색이 안 됐어요. 잠시 뒤 다시 눌러 주세요.");
+      var phoURL = "https://photon.komoot.io/api/?limit=8&lat=" + dec(biasLat).toFixed(4) +
+        "&lon=" + dec(biasLng).toFixed(4) + "&q=" + encodeURIComponent(q);
+      function getJSON(u){
+        return fetch(u, { headers:{ "Accept":"application/json" } }).then(function(r){
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
         });
+      }
+      Promise.allSettled([getJSON(nomURL), getJSON(phoURL)]).then(function(res){
+        searchBusy = false;
+        qBtn.disabled = false;
+        var out = [], answered = false;
+        if (res[0].status === "fulfilled" && Array.isArray(res[0].value)){
+          answered = true;
+          res[0].value.forEach(function(it){
+            var c = normNominatim(it);
+            if (c && c.name && out.length < 6 && !tooClose(out, c)) out.push(c);
+          });
+        }
+        if (res[1].status === "fulfilled" && res[1].value && Array.isArray(res[1].value.features)){
+          answered = true;
+          res[1].value.features.forEach(function(f){
+            var c = normPhoton(f);
+            if (c && c.name && out.length < 8 && !tooClose(out, c)) out.push(c);
+          });
+        }
+        if (!answered){ showQMsg("검색이 안 됐어요. 잠시 뒤 다시 눌러 주세요."); return; }
+        renderResults(out, q);
+      });
     }, wait);
   }
 
