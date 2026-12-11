@@ -938,7 +938,7 @@
       var biasLng = mapReady ? map.getCenter().lng : DEFAULT_CENTER[1];
       var nomURL = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=kr&accept-language=ko&q=" +
         encodeURIComponent(q);
-      var phoURL = "https://photon.komoot.io/api/?limit=8&lat=" + dec(biasLat).toFixed(4) +
+      var phoURL = "https://photon.komoot.io/api/?limit=8&lang=default&lat=" + dec(biasLat).toFixed(4) +
         "&lon=" + dec(biasLng).toFixed(4) + "&q=" + encodeURIComponent(q);
       function getJSON(u){
         return fetch(u, { headers:{ "Accept":"application/json" } }).then(function(r){
